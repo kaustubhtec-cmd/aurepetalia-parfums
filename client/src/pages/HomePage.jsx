@@ -15,9 +15,7 @@ import {
   Star,
   ArrowRight,
   Play,
-  Pause,
-  Volume2,
-  VolumeX
+  Pause
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import SectionHeading from '../components/SectionHeading';
@@ -88,33 +86,8 @@ export default function HomePage() {
   const [nlLoading, setNlLoading] = useState(false);
   const [videoPlaying, setVideoPlaying] = useState(true);
   const [cinemaPlaying, setCinemaPlaying] = useState(true);
-  const [cinemaMuted, setCinemaMuted] = useState(false);
   const videoRef = useRef(null);
   const cinemaRef = useRef(null);
-
-  useEffect(() => {
-    const vid = cinemaRef.current;
-    if (!vid) return;
-    vid.muted = false;
-    vid.volume = 1;
-    vid.play().catch(() => {
-      vid.muted = true;
-      setCinemaMuted(true);
-      vid.play().catch(() => {});
-    });
-  }, []);
-
-  function toggleCinemaAudio() {
-    const vid = cinemaRef.current;
-    if (!vid) return;
-    vid.muted = !vid.muted;
-    vid.volume = 1;
-    setCinemaMuted(vid.muted);
-    if (vid.paused) {
-      vid.play().catch(() => {});
-      setCinemaPlaying(true);
-    }
-  }
 
   const { scrollY } = useScroll();
   const heroY = useTransform(scrollY, [0, 600], [0, 50]);
@@ -408,7 +381,7 @@ export default function HomePage() {
               poster="/images/campaign-women.jpg"
               autoPlay
               loop
-              muted={cinemaMuted}
+              muted
               playsInline
               className="cinema-video"
             />
@@ -427,28 +400,15 @@ export default function HomePage() {
                 </Link>
               </div>
             </div>
-            <div style={{ position: 'absolute', right: 24, bottom: 20, zIndex: 4, display: 'flex', gap: 10 }}>
-              <button
-                type="button"
-                className="hero-video-toggle"
-                style={{ position: 'static' }}
-                onClick={toggleCinemaAudio}
-                aria-label={cinemaMuted ? 'Unmute campaign film' : 'Mute campaign film'}
-              >
-                {cinemaMuted ? <VolumeX size={13} /> : <Volume2 size={13} />}
-                <span>{cinemaMuted ? 'Enable Sound' : 'Sound On'}</span>
-              </button>
-              <button
-                type="button"
-                className="hero-video-toggle"
-                style={{ position: 'static' }}
-                onClick={toggleCinemaVideo}
-                aria-label={cinemaPlaying ? 'Pause atelier film' : 'Play atelier film'}
-              >
-                {cinemaPlaying ? <Pause size={13} /> : <Play size={13} />}
-                <span>{cinemaPlaying ? 'Pause Film' : 'Play Film'}</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              className="hero-video-toggle"
+              onClick={toggleCinemaVideo}
+              aria-label={cinemaPlaying ? 'Pause atelier film' : 'Play atelier film'}
+            >
+              {cinemaPlaying ? <Pause size={13} /> : <Play size={13} />}
+              <span>{cinemaPlaying ? 'Pause Film' : 'Play Film'}</span>
+            </button>
           </div>
         </div>
       </section>
