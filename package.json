@@ -2,11 +2,26 @@
   "name": "aurepetalia-parfums",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Aurepetalia Parfums — Luxury Perfume E-Commerce Platform",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
-    "build": "npm --prefix client run build",
+    "build": "npm --prefix client install --no-audit --no-fund && npm --prefix client run build",
     "start": "npm --prefix server run start"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^6.10.0",
+    "razorpay": "^2.9.6"
   }
 }
