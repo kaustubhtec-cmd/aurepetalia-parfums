@@ -25,46 +25,50 @@ export default function Header() {
 
       <header className={`site-header ${scrolled ? 'scrolled' : ''}`}>
         <div className="container nav-inner">
-          <button
-            className="mobile-menu-btn"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open menu"
-          >
-            <Menu size={22} />
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+            <button
+              className="mobile-menu-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <Menu size={22} />
+            </button>
 
-          <nav className="nav-left" aria-label="Primary shop navigation">
-            <div className="nav-dropdown-wrap">
-              <NavLink to="/shop" className="nav-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                Shop <ChevronDown size={13} />
-              </NavLink>
-              <div className="nav-dropdown">
-                <Link to="/shop">All Fragrances</Link>
-                <Link to="/women">For Her (Women)</Link>
-                <Link to="/men">For Him (Men)</Link>
-                <Link to="/bestsellers">Bestsellers</Link>
-                <Link to="/new-arrivals">New Arrivals</Link>
-                <Link to="/shop?giftSet=true">Gift Sets</Link>
+            <Logo compact />
+
+            <nav className="nav-left" aria-label="Primary shop navigation">
+              <div className="nav-dropdown-wrap">
+                <NavLink to="/shop" className="nav-link" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  Shop <ChevronDown size={13} />
+                </NavLink>
+                <div className="nav-dropdown">
+                  <Link to="/shop">All Fragrances</Link>
+                  <Link to="/women">For Her (Women)</Link>
+                  <Link to="/men">For Him (Men)</Link>
+                  <Link to="/bestsellers">Bestsellers</Link>
+                  <Link to="/new-arrivals">New Arrivals</Link>
+                  <Link to="/shop?giftSet=true">Gift Sets</Link>
+                </div>
               </div>
-            </div>
-            <div className="nav-dropdown-wrap">
-              <NavLink to="/collections" className="nav-link">
-                Collections
-              </NavLink>
-              <div className="nav-dropdown">
-                <Link to="/collections/floral-romance">Floral Romance</Link>
-                <Link to="/collections/blooming-elegance">Blooming Elegance</Link>
-                <Link to="/collections/fresh-petals">Fresh Petals</Link>
-                <Link to="/collections/exclusive-blossom">Exclusive Blossom</Link>
+              <div className="nav-dropdown-wrap">
+                <NavLink to="/collections" className="nav-link">
+                  Collections
+                </NavLink>
+                <div className="nav-dropdown">
+                  <Link to="/collections/floral-romance">Floral Romance</Link>
+                  <Link to="/collections/blooming-elegance">Blooming Elegance</Link>
+                  <Link to="/collections/fresh-petals">Fresh Petals</Link>
+                  <Link to="/collections/exclusive-blossom">Exclusive Blossom</Link>
+                </div>
               </div>
-            </div>
-            <NavLink to="/bestsellers" className="nav-link">
-              Bestsellers
-            </NavLink>
-          </nav>
+              <NavLink to="/bestsellers" className="nav-link">
+                Bestsellers
+              </NavLink>
+            </nav>
+          </div>
 
           <div style={{ justifySelf: 'center' }}>
-            <Logo />
+            <Logo variant="wordmark" />
           </div>
 
           <div className="nav-right">
