@@ -83,6 +83,23 @@ export function LoginPage() {
           New to Aurepetalia?{' '}
           <Link to="/register" style={{ color: 'var(--burgundy)', fontWeight: 600 }}>Create an Account</Link>
         </p>
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid var(--border-soft)', textAlign: 'center' }}>
+          <Link
+            to="/admin"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              fontSize: '0.76rem',
+              fontWeight: 600,
+              letterSpacing: '0.14em',
+              textTransform: 'uppercase',
+              color: 'var(--gold)'
+            }}
+          >
+            <ShieldCheck size={14} /> Admin Login
+          </Link>
+        </div>
       </div>
     </div>
   );

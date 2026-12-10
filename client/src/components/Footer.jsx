@@ -115,6 +115,7 @@ export default function Footer() {
             <Link to="/privacy-policy">Privacy Policy</Link>
             <Link to="/terms">Terms & Conditions</Link>
             <Link to="/track-order">Order Tracking</Link>
+            <Link to="/admin">Admin Login</Link>
           </div>
         </div>
       </div>
