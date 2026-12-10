@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck, User, MailCheck, Lock } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ShieldCheck, User, MailCheck, Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { apiFetch } from '../utils/api';
@@ -13,15 +13,12 @@ export function LoginPage() {
   const [tab, setTab] = useState('customer'); // 'customer' | 'admin'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [otp, setOtp] = useState('');
-  const [otpStep, setOtpStep] = useState(false);
 
   const [adminStatus, setAdminStatus] = useState({ adminInitialized: true, adminEmail: 'kaustubh.tec@gmail.com' });
   const [adminEmail, setAdminEmail] = useState('kaustubh.tec@gmail.com');
   const [adminPassword, setAdminPassword] = useState('');
 
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -42,13 +39,13 @@ export function LoginPage() {
   async function handleCustomerSubmit(e) {
     e.preventDefault();
     setError('');
-    setInfo('');
     setLoading(true);
     try {
-      const res = await login(email, password, otpStep ? otp : '');
+      const res = await login(email, password, '');
       if (res.otpRequired) {
-        setOtpStep(true);
-        setInfo(res.message);
+        navigate('/verify-otp', {
+          state: { email: email.trim(), password, message: res.message }
+        });
       } else {
         notify('Welcome back to Aurepetalia Parfums.');
         navigate(res.user?.role === 'admin' ? '/admin' : '/account');
@@ -63,7 +60,6 @@ export function LoginPage() {
   async function handleAdminSubmit(e) {
     e.preventDefault();
     setError('');
-    setInfo('');
     setLoading(true);
     try {
       if (!adminStatus.adminInitialized) {
@@ -93,7 +89,7 @@ export function LoginPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 24 }}>
           <button
             type="button"
-            onClick={() => { setTab('customer'); setError(''); setInfo(''); }}
+            onClick={() => { setTab('customer'); setError(''); }}
             style={{
               padding: '11px 12px',
               display: 'flex',
@@ -113,7 +109,7 @@ export function LoginPage() {
           </button>
           <button
             type="button"
-            onClick={() => { setTab('admin'); setError(''); setInfo(''); }}
+            onClick={() => { setTab('admin'); setError(''); }}
             style={{
               padding: '11px 12px',
               display: 'flex',
@@ -134,19 +130,17 @@ export function LoginPage() {
         </div>
 
         {error && <div style={{ background: '#FBEAEA', color: '#7A1626', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{error}</div>}
-        {info && <div style={{ background: 'var(--blush-pale)', color: 'var(--burgundy)', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{info}</div>}
 
         {tab === 'customer' ? (
           <>
             <form onSubmit={handleCustomerSubmit}>
               <div className="form-group">
-                <label>Email Address</label>
+                <label>Gmail / Email Address</label>
                 <input
                   type="email"
                   className="form-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  disabled={otpStep}
                   required
                 />
               </div>
@@ -157,28 +151,11 @@ export function LoginPage() {
                   className="form-input"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  disabled={otpStep}
                   required
                 />
               </div>
-              {otpStep && (
-                <div className="form-group">
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--burgundy)' }}>
-                    <MailCheck size={14} /> Enter 6-Digit Gmail OTP
-                  </label>
-                  <input
-                    className="form-input"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="123456"
-                    maxLength={6}
-                    required
-                    autoFocus
-                  />
-                </div>
-              )}
               <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
-                {loading ? 'Verifying...' : otpStep ? 'Verify OTP & Sign In' : 'Continue & Send Gmail OTP'}
+                {loading ? 'Sending OTP to Gmail...' : 'Continue & Verify via Gmail OTP'}
               </button>
             </form>
             <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>
@@ -235,29 +212,70 @@ export function LoginPage() {
   );
 }
 
-export function RegisterPage() {
-  const { register, requestOtp } = useAuth();
+// Dedicated Separate Page for 6-Digit Gmail OTP Verification during Login
+export function VerifyOtpPage() {
+  const { login } = useAuth();
   const { notify } = useStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const state = location.state || {};
 
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', otp: '' });
-  const [otpSent, setOtpSent] = useState(false);
+  const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
+  const [info, setInfo] = useState(state.message || '');
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
+  const inputRefs = useRef([]);
 
-  async function handleSendOtp() {
-    setError('');
-    setInfo('');
-    if (!form.email.trim()) {
-      setError('Please enter your Gmail address first.');
+  useEffect(() => {
+    if (!state.email || !state.password) {
+      navigate('/login', { replace: true });
+    } else {
+      inputRefs.current[0]?.focus();
+    }
+  }, [state.email, state.password, navigate]);
+
+  function handleDigitChange(index, value) {
+    const clean = value.replace(/\D/g, '');
+    if (!clean) {
+      const next = [...digits];
+      next[index] = '';
+      setDigits(next);
       return;
     }
+    if (clean.length > 1) {
+      const pasted = clean.slice(0, 6).split('');
+      const next = ['', '', '', '', '', ''];
+      pasted.forEach((ch, i) => { next[i] = ch; });
+      setDigits(next);
+      inputRefs.current[Math.min(5, pasted.length)]?.focus();
+      return;
+    }
+    const next = [...digits];
+    next[index] = clean;
+    setDigits(next);
+    if (index < 5) inputRefs.current[index + 1]?.focus();
+  }
+
+  function handleKeyDown(index, e) {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  }
+
+  async function handleVerify(e) {
+    e.preventDefault();
+    const code = digits.join('');
+    if (code.length !== 6) {
+      setError('Please enter all 6 digits of your Gmail OTP.');
+      return;
+    }
+    setError('');
     setLoading(true);
     try {
-      const res = await requestOtp(form.email, 'register');
-      setOtpSent(true);
-      setInfo(res.message);
+      const res = await login(state.email, state.password, code);
+      notify('Verified! Welcome back to Aurepetalia Parfums.');
+      navigate(res.user?.role === 'admin' ? '/admin' : '/account', { replace: true });
     } catch (err) {
       setError(err.message);
     } finally {
@@ -265,17 +283,113 @@ export function RegisterPage() {
     }
   }
 
+  async function handleResend() {
+    setError('');
+    setResending(true);
+    try {
+      const res = await login(state.email, state.password, '');
+      setInfo(res.message || `A new 6-digit OTP was sent to ${state.email}.`);
+      setDigits(['', '', '', '', '', '']);
+      inputRefs.current[0]?.focus();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (!state.email) return null;
+
+  return (
+    <div className="container section-pad" style={{ maxWidth: 480 }}>
+      <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: '40px 34px', boxShadow: 'var(--shadow-soft)', textAlign: 'center' }}>
+        <MailCheck size={40} strokeWidth={1.3} color="var(--gold)" style={{ margin: '0 auto 12px' }} />
+        <div className="eyebrow">GMAIL SECURITY VERIFICATION</div>
+        <h1 className="serif" style={{ fontSize: '2.2rem', fontWeight: 500, margin: '6px 0 10px' }}>
+          Enter Verification OTP
+        </h1>
+        <p style={{ fontSize: '0.86rem', color: 'var(--brown-muted)', marginBottom: 22 }}>
+          We sent a 6-digit security code to <strong style={{ color: 'var(--burgundy)' }}>{state.email}</strong>.
+        </p>
+
+        {error && <div style={{ background: '#FBEAEA', color: '#7A1626', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{error}</div>}
+        {info && <div style={{ background: 'var(--blush-pale)', color: 'var(--burgundy)', padding: '10px 14px', fontSize: '0.8rem', marginBottom: 16 }}>{info}</div>}
+
+        <form onSubmit={handleVerify}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(6, 1fr)',
+              gap: 10,
+              marginBottom: 24
+            }}
+          >
+            {digits.map((d, i) => (
+              <input
+                key={i}
+                ref={(el) => { inputRefs.current[i] = el; }}
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={d}
+                onChange={(e) => handleDigitChange(i, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(i, e)}
+                aria-label={`OTP digit ${i + 1}`}
+                style={{
+                  width: '100%',
+                  height: 54,
+                  textAlign: 'center',
+                  fontSize: '1.4rem',
+                  fontWeight: 600,
+                  border: '1px solid var(--gold)',
+                  background: 'var(--ivory)',
+                  color: 'var(--burgundy)',
+                  outline: 'none'
+                }}
+              />
+            ))}
+          </div>
+
+          <button type="submit" className="btn-primary" style={{ width: '100%' }} disabled={loading}>
+            {loading ? 'Verifying OTP...' : 'Verify & Sign In'}
+          </button>
+        </form>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, fontSize: '0.8rem' }}>
+          <Link to="/login" style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--brown-muted)' }}>
+            <ArrowLeft size={14} /> Back to Sign In
+          </Link>
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resending}
+            style={{ background: 'none', border: 'none', color: 'var(--burgundy)', fontWeight: 600 }}
+          >
+            {resending ? 'Sending...' : 'Resend OTP'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Clean Direct Account Creation (No OTP required on registration)
+export function RegisterPage() {
+  const { register } = useAuth();
+  const { notify } = useStore();
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '' });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
-    if (!otpSent) {
-      await handleSendOtp();
-      return;
-    }
     setLoading(true);
     try {
       const createdUser = await register(form);
-      notify('Email verified! Welcome to Aurepetalia Parfums.');
+      notify('Welcome to Aurepetalia Parfums! Your account is ready.');
       navigate(createdUser.role === 'admin' ? '/admin' : '/account');
     } catch (err) {
       setError(err.message);
@@ -292,7 +406,6 @@ export function RegisterPage() {
           Create Account
         </h1>
         {error && <div style={{ background: '#FBEAEA', color: '#7A1626', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{error}</div>}
-        {info && <div style={{ background: 'var(--blush-pale)', color: 'var(--burgundy)', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{info}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
@@ -301,24 +414,13 @@ export function RegisterPage() {
           </div>
           <div className="form-group">
             <label>Gmail / Email Address</label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <input
-                type="email"
-                className="form-input"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-              />
-              <button
-                type="button"
-                className="btn-outline"
-                style={{ padding: '0 14px', whiteSpace: 'nowrap', fontSize: '0.65rem' }}
-                onClick={handleSendOtp}
-                disabled={loading}
-              >
-                {otpSent ? 'Resend OTP' : 'Send OTP'}
-              </button>
-            </div>
+            <input
+              type="email"
+              className="form-input"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              required
+            />
           </div>
           <div className="form-group">
             <label>Phone Number</label>
@@ -328,21 +430,8 @@ export function RegisterPage() {
             <label>Password (8+ chars, with letter &amp; number)</label>
             <input type="password" className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required />
           </div>
-          {otpSent && (
-            <div className="form-group">
-              <label style={{ color: 'var(--burgundy)' }}>Enter 6-Digit OTP from Gmail</label>
-              <input
-                className="form-input"
-                value={form.otp}
-                onChange={(e) => setForm({ ...form, otp: e.target.value })}
-                placeholder="123456"
-                maxLength={6}
-                required
-              />
-            </div>
-          )}
           <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
-            {loading ? 'Processing...' : otpSent ? 'Verify OTP & Create Account' : 'Send Gmail Verification OTP'}
+            {loading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
         <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>

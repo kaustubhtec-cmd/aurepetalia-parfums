@@ -18,7 +18,7 @@ import JournalPage from './pages/JournalPage';
 import WishlistPage from './pages/WishlistPage';
 import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
-import { LoginPage, RegisterPage } from './pages/AuthPages';
+import { LoginPage, RegisterPage, VerifyOtpPage } from './pages/AuthPages';
 import AccountPage from './pages/AccountPage';
 import AdminPage from './pages/AdminPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
@@ -59,6 +59,7 @@ export default function App() {
                 <Route path="/cart" element={<CartPage />} />
                 <Route path="/checkout" element={<CheckoutPage />} />
                 <Route path="/login" element={<LoginPage />} />
+                <Route path="/verify-otp" element={<VerifyOtpPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/admin" element={<AdminPage />} />

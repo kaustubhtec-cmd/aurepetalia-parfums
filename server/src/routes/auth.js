@@ -180,9 +180,6 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
-    if (!verifyOtpCode(cleanEmail, otp, 'register')) {
-      return res.status(400).json({ error: 'Invalid or expired 6-digit Gmail OTP. Please request a new code.' });
-    }
 
     const role = cleanEmail === ADMIN_EMAIL ? 'admin' : 'customer';
     const passwordHash = await bcrypt.hash(password, 12);
