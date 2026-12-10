@@ -26,8 +26,8 @@ router.post('/register', async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters and include both a letter and a number.' });
     }
 
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(cleanEmail);
@@ -35,7 +35,7 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
-    const passwordHash = await bcrypt.hash(password, 10);
+    const passwordHash = await bcrypt.hash(password, 12);
     const result = db
       .prepare('INSERT INTO users (name, email, password_hash, phone) VALUES (?, ?, ?, ?)')
       .run(name.trim(), cleanEmail, passwordHash, phone.trim());

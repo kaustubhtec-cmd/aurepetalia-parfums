@@ -1,18 +1,18 @@
 import jwt from 'jsonwebtoken';
 import { db } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'aurepetalia-dev-secret-change-in-production';
+const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? (() => { throw new Error('JWT_SECRET must be set in production'); })() : 'aurepetalia-dev-secret-change-in-production');
 
 export function signToken(user) {
-  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '24h' });
 }
 
 export function setAuthCookie(res, token) {
   res.cookie('aure_token', token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 7 * 24 * 60 * 60 * 1000
+    sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+    secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
+    maxAge: 24 * 60 * 60 * 1000
   });
 }
 
