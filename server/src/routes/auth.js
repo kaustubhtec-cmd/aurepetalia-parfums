@@ -79,7 +79,6 @@ router.post('/admin/login', async (req, res) => {
     const expectedHash = Buffer.from(expectedHashHex, 'hex');
     if (incomingHash.length !== expectedHash.length || !crypto.timingSafeEqual(incomingHash, expectedHash)) {
       return res.status(401).json({ error: 'Invalid admin password.' });
-    });
     }
 
     // Ensure admin user record exists in DB so session persists seamlessly even after cold starts
