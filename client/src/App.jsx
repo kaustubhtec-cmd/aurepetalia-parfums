@@ -20,6 +20,7 @@ import CartPage from './pages/CartPage';
 import CheckoutPage from './pages/CheckoutPage';
 import { LoginPage, RegisterPage } from './pages/AuthPages';
 import AccountPage from './pages/AccountPage';
+import AdminPage from './pages/AdminPage';
 import OrderTrackingPage from './pages/OrderTrackingPage';
 import { FaqPage, PrivacyPage, TermsPage } from './pages/LegalAndFaqPages';
 
@@ -60,6 +61,7 @@ export default function App() {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/account" element={<AccountPage />} />
+                <Route path="/admin" element={<AdminPage />} />
                 <Route path="/track-order" element={<OrderTrackingPage />} />
                 <Route path="/privacy-policy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />

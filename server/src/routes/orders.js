@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import Razorpay from 'razorpay';
 import { db } from '../db.js';
-import { optionalAuth, requireAuth } from '../middleware/auth.js';
+import { optionalAuth, requireAuth, requireAdmin } from '../middleware/auth.js';
 import { sendOrderNotificationEmail } from '../utils/mailer.js';
 
 const router = express.Router();
@@ -384,6 +384,50 @@ router.get('/track', (req, res) => {
       shippingAddress: JSON.parse(order.shipping_address_json || '{}'),
       createdAt: order.created_at,
       items
+    }
+  });
+});
+
+// ADMIN: List all customer orders with full delivery addresses and items to pack
+router.get('/admin/all', requireAuth, requireAdmin, (_req, res) => {
+  const orders = db.prepare('SELECT * FROM orders ORDER BY created_at DESC, id DESC').all();
+  const enriched = orders.map((o) => ({
+    ...o,
+    shippingAddress: JSON.parse(o.shipping_address_json || '{}'),
+    items: db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(o.id)
+  }));
+  const totalRevenue = enriched.reduce((sum, o) => sum + Number(o.total || 0), 0);
+  const pendingCount = enriched.filter((o) => o.order_status !== 'DELIVERED').length;
+  res.json({
+    stats: {
+      totalOrders: enriched.length,
+      totalRevenue,
+      pendingDeliveries: pendingCount
+    },
+    orders: enriched
+  });
+});
+
+// ADMIN: Update order parcel dispatch / delivery status
+const VALID_STATUSES = new Set(['CONFIRMED', 'PACKING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']);
+router.patch('/admin/:orderId/status', requireAuth, requireAdmin, (req, res) => {
+  const { orderStatus, paymentStatus } = req.body;
+  const orderId = Number(req.params.orderId);
+  const existing = db.prepare('SELECT id FROM orders WHERE id = ?').get(orderId);
+  if (!existing) return res.status(404).json({ error: 'Order not found.' });
+
+  if (orderStatus && VALID_STATUSES.has(orderStatus)) {
+    db.prepare('UPDATE orders SET order_status = ? WHERE id = ?').run(orderStatus, orderId);
+  }
+  if (paymentStatus && ['PENDING_ON_DELIVERY', 'PAID', 'AWAITING_PAYMENT', 'REFUNDED'].includes(paymentStatus)) {
+    db.prepare('UPDATE orders SET payment_status = ? WHERE id = ?').run(paymentStatus, orderId);
+  }
+  const updated = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+  res.json({
+    order: {
+      ...updated,
+      shippingAddress: JSON.parse(updated.shipping_address_json || '{}'),
+      items: db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(orderId)
     }
   });
 });

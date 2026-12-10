@@ -14,8 +14,36 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  async function login(email, password) {
+  async function requestOtp(email, purpose = 'register') {
+    return apiFetch('/api/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, purpose })
+    });
+  }
+
+  async function login(email, password, otp = '') {
     const data = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password, otp })
+    });
+    if (data.otpRequired) return data;
+    if (data.token) localStorage.setItem('aure_token', data.token);
+    setUser(data.user);
+    return data;
+  }
+
+  async function register(payload) {
+    const data = await apiFetch('/api/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+    if (data.token) localStorage.setItem('aure_token', data.token);
+    setUser(data.user);
+    return data.user;
+  }
+
+  async function adminLogin(email, password) {
+    const data = await apiFetch('/api/auth/admin/login', {
       method: 'POST',
       body: JSON.stringify({ email, password })
     });
@@ -24,10 +52,10 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
-  async function register(payload) {
-    const data = await apiFetch('/api/auth/register', {
+  async function adminSetup(email, password, name) {
+    const data = await apiFetch('/api/auth/admin/setup', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ email, password, name })
     });
     if (data.token) localStorage.setItem('aure_token', data.token);
     setUser(data.user);
@@ -50,7 +78,9 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile }}>
+    <AuthContext.Provider
+      value={{ user, loading, requestOtp, login, register, adminLogin, adminSetup, logout, updateProfile }}
+    >
       {children}
     </AuthContext.Provider>
   );

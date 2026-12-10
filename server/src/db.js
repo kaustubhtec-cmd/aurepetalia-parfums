@@ -28,6 +28,8 @@ export function initDatabase() {
       password_hash TEXT NOT NULL,
       phone TEXT DEFAULT '',
       address_json TEXT DEFAULT '{}',
+      role TEXT NOT NULL DEFAULT 'customer',
+      email_verified INTEGER NOT NULL DEFAULT 0,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -147,6 +149,16 @@ export function initDatabase() {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS otp_codes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      email TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      purpose TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      used INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS contact_messages (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT NOT NULL,
@@ -158,6 +170,8 @@ export function initDatabase() {
   `);
 
   // Ensure gender column exists on pre-existing databases
+  try { db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'"); } catch {}
+  try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0"); } catch {}
   try {
     db.exec("ALTER TABLE products ADD COLUMN gender TEXT NOT NULL DEFAULT 'women'");
   } catch {

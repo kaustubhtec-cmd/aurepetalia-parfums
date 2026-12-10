@@ -229,3 +229,48 @@ export async function sendOrderNotificationEmail(order) {
     return { sent: false, recipient: OWNER_EMAIL, reason: err.message };
   }
 }
+
+
+export async function sendOtpEmail(toEmail, otp, purpose = 'verification') {
+  const transporter = createTransporter();
+  const title = purpose === 'login' ? 'Sign-In Security Code' : 'Verify Your Email Address';
+  const html = `
+  <div style="background:#FFF9F3;padding:28px 16px;font-family:Arial,sans-serif;color:#34201D;">
+    <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #DFC397;">
+      <div style="background:#4A091D;color:#FFF9F3;padding:22px 24px;text-align:center;">
+        <div style="font-family:Georgia,serif;font-size:24px;letter-spacing:3px;">AUREPETALIA</div>
+        <div style="font-size:10px;letter-spacing:4px;color:#DFC397;margin-top:4px;">PARFUMS · SECURITY VERIFICATION</div>
+      </div>
+      <div style="padding:28px;text-align:center;">
+        <h2 style="font-family:Georgia,serif;color:#4A091D;margin:0 0 10px;">${title}</h2>
+        <p style="font-size:14px;color:#6A5551;line-height:1.6;">
+          Use the 6-digit verification code below to complete your secure sign-in to Aurepetalia Parfums. This code expires in 10 minutes.
+        </p>
+        <div style="margin:24px auto;padding:16px 28px;display:inline-block;background:#F7EBE6;border:1px solid #C9A36A;font-size:30px;font-weight:700;letter-spacing:10px;color:#4A091D;">
+          ${escapeHtml(otp)}
+        </div>
+        <p style="font-size:12px;color:#6A5551;">
+          If you did not request this code, you can safely ignore this email.
+        </p>
+      </div>
+    </div>
+  </div>`;
+
+  if (!transporter) {
+    console.warn('[OTP EMAIL] SMTP_USER / SMTP_PASS not configured in environment variables.');
+    return { sent: false, reason: 'SMTP_NOT_CONFIGURED' };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: `"Aurepetalia Parfums Security" <${process.env.SMTP_USER.trim()}>`,
+      to: toEmail,
+      subject: `${otp} — Your Aurepetalia Parfums Verification Code`,
+      html
+    });
+    return { sent: true, messageId: info.messageId };
+  } catch (err) {
+    console.error('[OTP EMAIL ERROR]', err.message);
+    return { sent: false, reason: err.message };
+  }
+}

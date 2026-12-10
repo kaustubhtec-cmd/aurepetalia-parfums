@@ -1,10 +1,20 @@
 import jwt from 'jsonwebtoken';
 import { db } from '../db.js';
 
-const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? (() => { throw new Error('JWT_SECRET must be set in production'); })() : 'aurepetalia-dev-secret-change-in-production');
+export const ADMIN_EMAIL = (process.env.ORDER_NOTIFY_EMAIL || 'kaustubh.tec@gmail.com').trim().toLowerCase();
+
+const JWT_SECRET =
+  process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === 'production'
+    ? (() => {
+        throw new Error('JWT_SECRET must be set in production');
+      })()
+    : 'aurepetalia-dev-secret-change-in-production');
 
 export function signToken(user) {
-  return jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '24h' });
+  return jwt.sign({ id: user.id, email: user.email, role: user.role || 'customer' }, JWT_SECRET, {
+    expiresIn: '30d'
+  });
 }
 
 export function setAuthCookie(res, token) {
@@ -12,7 +22,7 @@ export function setAuthCookie(res, token) {
     httpOnly: true,
     sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
     secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
-    maxAge: 24 * 60 * 60 * 1000
+    maxAge: 30 * 24 * 60 * 60 * 1000
   });
 }
 
@@ -31,7 +41,7 @@ export function requireAuth(req, res, next) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     const user = db
-      .prepare('SELECT id, name, email, phone, address_json, created_at FROM users WHERE id = ?')
+      .prepare('SELECT id, name, email, phone, address_json, role, email_verified, created_at FROM users WHERE id = ?')
       .get(decoded.id);
     if (!user) return res.status(401).json({ error: 'Session expired. Please sign in again.' });
     req.user = user;
@@ -41,13 +51,20 @@ export function requireAuth(req, res, next) {
   }
 }
 
+export function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin' || req.user.email.toLowerCase() !== ADMIN_EMAIL) {
+    return res.status(403).json({ error: 'Administrator access required.' });
+  }
+  next();
+}
+
 export function optionalAuth(req, _res, next) {
   const token = extractToken(req);
   if (token) {
     try {
       const decoded = jwt.verify(token, JWT_SECRET);
       const user = db
-        .prepare('SELECT id, name, email, phone, address_json, created_at FROM users WHERE id = ?')
+        .prepare('SELECT id, name, email, phone, address_json, role, email_verified, created_at FROM users WHERE id = ?')
         .get(decoded.id);
       if (user) req.user = user;
     } catch {

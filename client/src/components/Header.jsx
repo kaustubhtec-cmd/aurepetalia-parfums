@@ -84,7 +84,7 @@ export default function Header() {
 
             <div className="nav-icons">
               <Link
-                to={user ? '/account' : '/login'}
+                to={user ? (user.role === 'admin' ? '/admin' : '/account') : '/login'}
                 className="icon-btn"
                 title={user ? `Account (${user.name})` : 'Sign In'}
                 aria-label="Account"
