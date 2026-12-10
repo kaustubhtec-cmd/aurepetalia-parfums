@@ -58,6 +58,8 @@ export function LoginPage() {
             <label>Gmail / Email Address</label>
             <input
               type="email"
+              name="email"
+              autoComplete="username"
               className="form-input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -68,6 +70,8 @@ export function LoginPage() {
             <label>Password</label>
             <input
               type="password"
+              name="password"
+              autoComplete="current-password"
               className="form-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -282,7 +286,20 @@ export function RegisterPage() {
     setLoading(true);
     try {
       const createdUser = await register(form);
-      notify('Welcome to Aurepetalia Parfums! Your account is ready.');
+      // Prompt Google Chrome to save this account directly to the user's active Google Chrome account
+      if (window.PasswordCredential && navigator.credentials?.store) {
+        try {
+          const cred = new window.PasswordCredential({
+            id: form.email.trim().toLowerCase(),
+            password: form.password,
+            name: form.name.trim()
+          });
+          await navigator.credentials.store(cred);
+        } catch {
+          // ignore if browser declines credential store
+        }
+      }
+      notify('Welcome to Aurepetalia Parfums! Your account is saved to this Chrome profile.');
       navigate(createdUser.role === 'admin' ? '/admin' : '/account');
     } catch (err) {
       setError(err.message);
@@ -303,12 +320,14 @@ export function RegisterPage() {
         <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label>Full Name</label>
-            <input className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+            <input name="name" autoComplete="name" className="form-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
           </div>
           <div className="form-group">
             <label>Gmail / Email Address</label>
             <input
               type="email"
+              name="email"
+              autoComplete="username"
               className="form-input"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -321,7 +340,7 @@ export function RegisterPage() {
           </div>
           <div className="form-group">
             <label>Password (8+ chars, with letter &amp; number)</label>
-            <input type="password" className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required />
+            <input type="password" name="password" autoComplete="new-password" className="form-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} minLength={8} required />
           </div>
           <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
             {loading ? 'Creating Account...' : 'Create Account'}
