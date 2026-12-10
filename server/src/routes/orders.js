@@ -423,7 +423,6 @@ router.get('/admin/all', requireAuth, requireAdmin, (_req, res) => {
     orders: enriched
   });
 });
-});
 
 // ADMIN: Update order parcel dispatch / delivery status
 const VALID_STATUSES = new Set(['CONFIRMED', 'PACKING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']);
