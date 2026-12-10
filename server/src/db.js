@@ -30,6 +30,8 @@ export function initDatabase() {
       address_json TEXT DEFAULT '{}',
       role TEXT NOT NULL DEFAULT 'customer',
       email_verified INTEGER NOT NULL DEFAULT 0,
+      google_sub TEXT DEFAULT '',
+      session_token_hash TEXT DEFAULT '',
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
@@ -172,6 +174,8 @@ export function initDatabase() {
   // Ensure gender column exists on pre-existing databases
   try { db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'customer'"); } catch {}
   try { db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0"); } catch {}
+  try { db.exec("ALTER TABLE users ADD COLUMN google_sub TEXT DEFAULT ''"); } catch {}
+  try { db.exec("ALTER TABLE users ADD COLUMN session_token_hash TEXT DEFAULT ''"); } catch {}
   try {
     db.exec("ALTER TABLE products ADD COLUMN gender TEXT NOT NULL DEFAULT 'women'");
   } catch {

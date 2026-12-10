@@ -52,6 +52,16 @@ export function AuthProvider({ children }) {
     return data.user;
   }
 
+  async function googleLogin(credential) {
+    const data = await apiFetch('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential })
+    });
+    if (data.token) localStorage.setItem('aure_token', data.token);
+    setUser(data.user);
+    return data.user;
+  }
+
   async function adminSetup(email, password, name) {
     const data = await apiFetch('/api/auth/admin/setup', {
       method: 'POST',
@@ -79,7 +89,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, requestOtp, login, register, adminLogin, adminSetup, logout, updateProfile }}
+      value={{ user, loading, requestOtp, login, register, googleLogin, adminLogin, adminSetup, logout, updateProfile }}
     >
       {children}
     </AuthContext.Provider>

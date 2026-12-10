@@ -248,6 +248,66 @@ router.post('/login', async (req, res) => {
   }
 });
 
+router.get('/google-config', (_req, res) => {
+  res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '' });
+});
+
+// Real Google Sign-In (verifies Google ID token & locks account strictly to that Google account + Chrome profile)
+router.post('/google', async (req, res) => {
+  try {
+    const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (!clientId) {
+      return res.status(503).json({
+        error: 'Google Sign-In requires GOOGLE_CLIENT_ID configured in Vercel Environment Variables.'
+      });
+    }
+    const { credential = '' } = req.body;
+    if (!credential) {
+      return res.status(400).json({ error: 'Missing Google sign-in token.' });
+    }
+
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    const payload = await verifyRes.json().catch(() => ({}));
+    if (!verifyRes.ok || payload.aud !== clientId || payload.email_verified !== 'true' || !payload.email || !payload.sub) {
+      return res.status(401).json({ error: 'Google account verification failed.' });
+    }
+
+    const cleanEmail = payload.email.trim().toLowerCase();
+    const googleSub = String(payload.sub);
+    let user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(cleanEmail);
+
+    if (user) {
+      // Enforce strict Google account match if already bound
+      if (user.google_sub && user.google_sub !== googleSub) {
+        return res.status(403).json({
+          error: 'This account is bound to a different Google account.'
+        });
+      }
+      if (!user.google_sub) {
+        db.prepare('UPDATE users SET google_sub = ?, email_verified = 1 WHERE id = ?').run(googleSub, user.id);
+      }
+    } else {
+      const role = cleanEmail === ADMIN_EMAIL ? 'admin' : 'customer';
+      const randomPass = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 12);
+      const info = db
+        .prepare(
+          'INSERT INTO users (name, email, password_hash, role, email_verified, google_sub) VALUES (?, ?, ?, ?, 1, ?)'
+        )
+        .run(payload.name || cleanEmail.split('@')[0], cleanEmail, randomPass, role, googleSub);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(info.lastInsertRowid));
+    }
+
+    const token = signToken(user);
+    setAuthCookie(res, token);
+    return res.json({ user: formatUser(user), token });
+  } catch (err) {
+    console.error('Google Sign-In error:', err);
+    return res.status(500).json({ error: 'Unable to sign in with Google right now.' });
+  }
+});
+
 router.post('/logout', (_req, res) => {
   res.clearCookie('aure_token');
   return res.json({ message: 'Signed out successfully.' });

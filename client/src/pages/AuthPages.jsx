@@ -4,6 +4,7 @@ import { ShieldCheck, User, MailCheck, Lock, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { apiFetch } from '../utils/api';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export function LoginPage() {
   const { user, login, adminLogin, adminSetup } = useAuth();
@@ -158,6 +159,7 @@ export function LoginPage() {
                 {loading ? 'Sending OTP to Gmail...' : 'Continue & Verify via Gmail OTP'}
               </button>
             </form>
+            <GoogleSignInButton />
             <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>
               New to Aurepetalia?{' '}
               <Link to="/register" style={{ color: 'var(--burgundy)', fontWeight: 600 }}>Create an Account</Link>
@@ -434,6 +436,7 @@ export function RegisterPage() {
             {loading ? 'Creating Account...' : 'Create Account'}
           </button>
         </form>
+        <GoogleSignInButton />
         <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>
           Already have an account?{' '}
           <Link to="/login" style={{ color: 'var(--burgundy)', fontWeight: 600 }}>Sign In</Link>
