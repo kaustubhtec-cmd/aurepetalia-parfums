@@ -179,41 +179,21 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// Customer Sign In (Step 1: verify password & send Gmail OTP; Step 2: verify OTP & keep signed in persistently)
+// Direct Customer Sign In (no OTP) — stays signed in persistently for 365 days until explicit logout
 router.post('/login', async (req, res) => {
   try {
-    const { email, password, otp = '' } = req.body;
-    if (!email?.trim() || !password) {
+    const { email = '', password = '' } = req.body;
+    if (!email.trim() || !password) {
       return res.status(400).json({ error: 'Email and password are required.' });
     }
     const cleanEmail = email.trim().toLowerCase();
-    const user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+    const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(cleanEmail);
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) {
       return res.status(401).json({ error: 'Invalid email or password.' });
-    }
-
-    // Step 1: If no OTP provided yet, email a fresh 6-digit OTP to the user's Gmail
-    if (!String(otp).trim()) {
-      const mailResult = await issueOtp(cleanEmail, 'login');
-      if (!mailResult.sent) {
-        return res.status(503).json({
-          error:
-            'Gmail OTP delivery requires SMTP_USER and SMTP_PASS (Gmail App Password) configured in Vercel Environment Variables.'
-        });
-      }
-      return res.json({
-        otpRequired: true,
-        message: `Verification OTP sent to ${cleanEmail}. Enter the 6-digit code from your Gmail to sign in.`
-      });
-    }
-
-    // Step 2: Verify the 6-digit Gmail OTP
-    if (!verifyOtpCode(cleanEmail, otp, 'login')) {
-      return res.status(400).json({ error: 'Invalid or expired 6-digit OTP. Please try again.' });
     }
 
     const token = signToken(user);

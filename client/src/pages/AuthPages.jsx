@@ -75,7 +75,7 @@ export function LoginPage() {
             />
           </div>
           <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
-            {loading ? 'Sending OTP to Gmail...' : 'Continue & Verify via Gmail OTP'}
+            {loading ? 'Signing In...' : 'Sign In'}
           </button>
         </form>
         <GoogleSignInButton />
