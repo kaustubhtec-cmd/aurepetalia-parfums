@@ -23,6 +23,13 @@ export default function SearchModal() {
     return () => clearTimeout(timer);
   }, [query, searchOpen]);
 
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onKey = (e) => { if (e.key === 'Escape') setSearchOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searchOpen, setSearchOpen]);
+
   if (!searchOpen) return null;
 
   function handleSubmit(e) {

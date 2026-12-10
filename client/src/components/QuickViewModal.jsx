@@ -16,6 +16,13 @@ export default function QuickViewModal() {
     }
   }, [quickViewProduct]);
 
+  useEffect(() => {
+    if (!quickViewProduct) return;
+    const onKey = (e) => { if (e.key === 'Escape') setQuickViewProduct(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickViewProduct, setQuickViewProduct]);
+
   if (!quickViewProduct) return null;
 
   const sizes = quickViewProduct.sizes?.length

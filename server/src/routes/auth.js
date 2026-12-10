@@ -2,7 +2,7 @@ import express from 'express';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { db } from '../db.js';
-import { ADMIN_EMAIL, requireAuth, signToken, setAuthCookie } from '../middleware/auth.js';
+import { ADMIN_EMAIL, requireAuth, optionalAuth, signToken, setAuthCookie } from '../middleware/auth.js';
 import { sendOtpEmail } from '../utils/mailer.js';
 
 const router = express.Router();
@@ -269,8 +269,8 @@ router.post('/logout', (_req, res) => {
   return res.json({ message: 'Signed out successfully.' });
 });
 
-router.get('/me', requireAuth, (req, res) => {
-  return res.json({ user: formatUser(req.user) });
+router.get('/me', optionalAuth, (req, res) => {
+  return res.json({ user: req.user ? formatUser(req.user) : null });
 });
 
 router.put('/profile', requireAuth, (req, res) => {

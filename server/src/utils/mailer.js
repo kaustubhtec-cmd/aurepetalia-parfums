@@ -180,8 +180,8 @@ export async function sendOrderNotificationEmail(order) {
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
-          Origin: 'http://localhost:5000',
-          Referer: 'http://localhost:5000/checkout'
+          Origin: 'https://aurepetalia-parfums.vercel.app',
+          Referer: 'https://aurepetalia-parfums.vercel.app/checkout'
         },
         body: JSON.stringify(formPayload)
       });

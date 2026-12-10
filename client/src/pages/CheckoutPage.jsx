@@ -267,33 +267,6 @@ export default function CheckoutPage() {
                   alignItems: 'flex-start',
                   gap: 12,
                   padding: 14,
-                  border: `1px solid ${paymentMethod === 'RAZORPAY' ? 'var(--burgundy)' : 'var(--border-dark)'}`,
-                  background: paymentMethod === 'RAZORPAY' ? 'var(--blush-pale)' : '#fff',
-                  cursor: 'pointer'
-                }}
-              >
-                <input
-                  type="radio"
-                  name="paymentMethod"
-                  checked={paymentMethod === 'RAZORPAY'}
-                  onChange={() => setPaymentMethod('RAZORPAY')}
-                />
-                <div>
-                  <strong style={{ fontSize: '0.86rem' }}>Razorpay Online Payment (UPI, Cards, NetBanking)</strong>
-                  <div style={{ fontSize: '0.76rem', color: 'var(--brown-muted)' }}>
-                    {paymentConfig.razorpayConfigured
-                      ? 'Verified server-side with HMAC-SHA256 signature validation.'
-                      : 'Requires RAZORPAY_KEY_ID & RAZORPAY_KEY_SECRET in server/.env (no simulated online payments).'}
-                  </div>
-                </div>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-start',
-                  gap: 12,
-                  padding: 14,
                   border: `1px solid ${paymentMethod === 'COD' ? 'var(--burgundy)' : 'var(--border-dark)'}`,
                   background: paymentMethod === 'COD' ? 'var(--blush-pale)' : '#fff',
                   cursor: 'pointer'
@@ -306,12 +279,39 @@ export default function CheckoutPage() {
                   onChange={() => setPaymentMethod('COD')}
                 />
                 <div>
-                  <strong style={{ fontSize: '0.86rem' }}>Cash on Delivery (COD)</strong>
+                  <strong style={{ fontSize: '0.86rem' }}>Cash on Delivery (COD) — Recommended</strong>
                   <div style={{ fontSize: '0.76rem', color: 'var(--brown-muted)' }}>
-                    Pay conveniently upon doorstep delivery across India.
+                    Order immediately and pay upon doorstep delivery across India.
                   </div>
                 </div>
               </label>
+
+              {paymentConfig.razorpayConfigured && (
+                <label
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 12,
+                    padding: 14,
+                    border: `1px solid ${paymentMethod === 'RAZORPAY' ? 'var(--burgundy)' : 'var(--border-dark)'}`,
+                    background: paymentMethod === 'RAZORPAY' ? 'var(--blush-pale)' : '#fff',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    checked={paymentMethod === 'RAZORPAY'}
+                    onChange={() => setPaymentMethod('RAZORPAY')}
+                  />
+                  <div>
+                    <strong style={{ fontSize: '0.86rem' }}>Razorpay Online Payment (UPI, Cards, NetBanking)</strong>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--brown-muted)' }}>
+                      Verified server-side with HMAC-SHA256 signature validation.
+                    </div>
+                  </div>
+                </label>
+              )}
             </div>
 
             <button type="submit" className="btn-primary" style={{ width: '100%' }} disabled={submitting}>

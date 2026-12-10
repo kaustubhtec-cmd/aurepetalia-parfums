@@ -60,13 +60,20 @@ export function StoreProvider({ children }) {
     const matched = sizes.find((s) => s.ml === sizeMl);
     const unitPrice = matched ? matched.price : product.price;
 
+    let synced = false;
     if (user) {
-      const data = await apiFetch('/api/cart', {
-        method: 'POST',
-        body: JSON.stringify({ productId: product.id, sizeMl, quantity })
-      });
-      setCart(data.items);
-    } else {
+      try {
+        const data = await apiFetch('/api/cart', {
+          method: 'POST',
+          body: JSON.stringify({ productId: product.id, sizeMl, quantity })
+        });
+        setCart(data.items);
+        synced = true;
+      } catch {
+        // Gracefully fall back to local cart if serverless session reset
+      }
+    }
+    if (!synced) {
       const next = [...cart];
       const idx = next.findIndex((i) => i.productId === product.id && i.sizeMl === sizeMl);
       if (idx >= 0) {
@@ -91,13 +98,18 @@ export function StoreProvider({ children }) {
   }
 
   async function updateCartQuantity(itemId, quantity) {
+    let synced = false;
     if (user) {
-      const data = await apiFetch(`/api/cart/${itemId}`, {
-        method: 'PUT',
-        body: JSON.stringify({ quantity })
-      });
-      setCart(data.items);
-    } else {
+      try {
+        const data = await apiFetch(`/api/cart/${itemId}`, {
+          method: 'PUT',
+          body: JSON.stringify({ quantity })
+        });
+        setCart(data.items);
+        synced = true;
+      } catch {}
+    }
+    if (!synced) {
       const next =
         quantity < 1
           ? cart.filter((i) => i.id !== itemId)
@@ -107,10 +119,15 @@ export function StoreProvider({ children }) {
   }
 
   async function removeFromCart(itemId) {
+    let synced = false;
     if (user) {
-      const data = await apiFetch(`/api/cart/${itemId}`, { method: 'DELETE' });
-      setCart(data.items);
-    } else {
+      try {
+        const data = await apiFetch(`/api/cart/${itemId}`, { method: 'DELETE' });
+        setCart(data.items);
+        synced = true;
+      } catch {}
+    }
+    if (!synced) {
       saveGuestCart(cart.filter((i) => i.id !== itemId));
     }
     notify('Item removed from your shopping bag');
@@ -130,14 +147,19 @@ export function StoreProvider({ children }) {
   }
 
   async function toggleWishlist(product) {
+    let synced = false;
     if (user) {
-      const data = await apiFetch('/api/wishlist/toggle', {
-        method: 'POST',
-        body: JSON.stringify({ productId: product.id })
-      });
-      setWishlist(data.items);
-      notify(data.wished ? `${product.name} saved to your wishlist` : `${product.name} removed from wishlist`);
-    } else {
+      try {
+        const data = await apiFetch('/api/wishlist/toggle', {
+          method: 'POST',
+          body: JSON.stringify({ productId: product.id })
+        });
+        setWishlist(data.items);
+        notify(data.wished ? `${product.name} saved to your wishlist` : `${product.name} removed from wishlist`);
+        synced = true;
+      } catch {}
+    }
+    if (!synced) {
       const exists = wishlist.some((p) => p.id === product.id);
       const next = exists ? wishlist.filter((p) => p.id !== product.id) : [product, ...wishlist];
       saveGuestWishlist(next);
