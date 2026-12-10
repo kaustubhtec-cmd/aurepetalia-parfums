@@ -6,6 +6,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import QuickViewModal from './components/QuickViewModal';
 import SearchModal from './components/SearchModal';
+import Preloader from './components/Preloader';
 
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
@@ -35,6 +36,7 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <StoreProvider>
+          <Preloader />
           <ScrollToTop />
           <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
             <Header />
