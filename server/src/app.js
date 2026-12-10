@@ -81,7 +81,7 @@ app.use(sanitizeInputs);
 const apiLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 200, keyPrefix: 'api' });
 const authLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 12,
+  max: 30,
   keyPrefix: 'auth',
   message: 'Too many authentication attempts. Please try again in 15 minutes.'
 });

@@ -108,9 +108,14 @@ export default function AccountPage() {
                 <input className="form-input" value={address.pincode} onChange={(e) => setAddress({ ...address, pincode: e.target.value })} />
               </div>
             </div>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button type="submit" className="btn-primary" disabled={saving}>
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+              <Link to="/register" className="btn-outline">
+                Create Another Account (New Gmail)
+              </Link>
+            </div>
           </form>
 
           {/* Order History */}
