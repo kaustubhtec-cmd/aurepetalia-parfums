@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Truck, IndianRupee, LogOut, Search, RefreshCw, Eye, Users, BarChart3 } from 'lucide-react';
+import { Package, Truck, IndianRupee, LogOut, Search, RefreshCw, Eye, Users, BarChart3, Lock, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { apiFetch, formatINR } from '../utils/api';
@@ -8,7 +8,10 @@ import { apiFetch, formatINR } from '../utils/api';
 const STATUS_OPTIONS = ['CONFIRMED', 'PACKING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
 
 export default function AdminPage() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, adminLogin, logout } = useAuth();
+  const [adminPassword, setAdminPassword] = useState('');
+  const [unlockError, setUnlockError] = useState('');
+  const [unlocking, setUnlocking] = useState(false);
   const { notify } = useStore();
   const navigate = useNavigate();
 
@@ -39,14 +42,25 @@ export default function AdminPage() {
   }
 
   useEffect(() => {
-    if (!loading) {
-      if (!user || user.role !== 'admin') {
-        navigate('/login');
-      } else {
-        loadOrders();
-      }
+    if (!loading && user && user.role === 'admin') {
+      loadOrders();
     }
-  }, [user, loading, navigate]);
+  }, [user, loading]);
+
+  async function handleAdminUnlock(e) {
+    e.preventDefault();
+    setUnlockError('');
+    setUnlocking(true);
+    try {
+      await adminLogin('kaustubh.tec@gmail.com', adminPassword);
+      setAdminPassword('');
+      notify('Admin Panel unlocked.');
+    } catch (err) {
+      setUnlockError(err.message);
+    } finally {
+      setUnlocking(false);
+    }
+  }
 
   async function handleStatusChange(orderId, nextStatus) {
     try {
@@ -67,7 +81,46 @@ export default function AdminPage() {
     navigate('/');
   }
 
-  if (loading || !user || user.role !== 'admin') return null;
+  if (loading) return null;
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="container section-pad" style={{ maxWidth: 460 }}>
+        <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: '42px 34px', boxShadow: 'var(--shadow-card)', textAlign: 'center' }}>
+          <ShieldCheck size={42} strokeWidth={1.3} color="var(--gold)" style={{ margin: '0 auto 12px' }} />
+          <div className="eyebrow">AUREPETALIA ADMIN</div>
+          <h1 className="serif" style={{ fontSize: '2.1rem', fontWeight: 500, margin: '6px 0 8px' }}>
+            Enter Admin Password
+          </h1>
+          <p style={{ fontSize: '0.84rem', color: 'var(--brown-muted)', marginBottom: 22 }}>
+            Restricted dashboard for viewing customer orders, parcel delivery addresses, and live visitor data.
+          </p>
+          {unlockError && (
+            <div style={{ background: '#FBEAEA', color: '#7A1626', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>
+              {unlockError}
+            </div>
+          )}
+          <form onSubmit={handleAdminUnlock} style={{ textAlign: 'left' }}>
+            <div className="form-group">
+              <label>Admin Password</label>
+              <input
+                type="password"
+                className="form-input"
+                placeholder="Enter admin password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                required
+                autoFocus
+              />
+            </div>
+            <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 6 }} disabled={unlocking}>
+              <Lock size={14} /> {unlocking ? 'Verifying...' : 'Open Admin Dashboard'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   const filtered = orders.filter((o) => {
     if (!search.trim()) return true;

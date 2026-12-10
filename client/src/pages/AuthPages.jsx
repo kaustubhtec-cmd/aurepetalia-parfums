@@ -7,18 +7,12 @@ import { apiFetch } from '../utils/api';
 import GoogleSignInButton from '../components/GoogleSignInButton';
 
 export function LoginPage() {
-  const { user, login, adminLogin, adminSetup } = useAuth();
+  const { user, login } = useAuth();
   const { notify } = useStore();
   const navigate = useNavigate();
 
-  const [tab, setTab] = useState('customer'); // 'customer' | 'admin'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  const [adminStatus, setAdminStatus] = useState({ adminInitialized: true, adminEmail: 'kaustubh.tec@gmail.com' });
-  const [adminEmail, setAdminEmail] = useState('kaustubh.tec@gmail.com');
-  const [adminPassword, setAdminPassword] = useState('');
-
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -27,15 +21,6 @@ export function LoginPage() {
       navigate(user.role === 'admin' ? '/admin' : '/account');
     }
   }, [user, navigate]);
-
-  useEffect(() => {
-    apiFetch('/api/auth/admin-status')
-      .then((d) => {
-        setAdminStatus(d);
-        if (d.adminEmail) setAdminEmail(d.adminEmail);
-      })
-      .catch(() => {});
-  }, []);
 
   async function handleCustomerSubmit(e) {
     e.preventDefault();
@@ -58,157 +43,46 @@ export function LoginPage() {
     }
   }
 
-  async function handleAdminSubmit(e) {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      if (!adminStatus.adminInitialized) {
-        await adminSetup(adminEmail, adminPassword, 'Kaustubh (Admin)');
-        notify('Admin password locked permanently. Welcome to the Admin Dispatch Panel.');
-      } else {
-        await adminLogin(adminEmail, adminPassword);
-        notify('Welcome back, Store Administrator.');
-      }
-      navigate('/admin');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   return (
-    <div className="container section-pad" style={{ maxWidth: 500 }}>
-      <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: '36px 34px', boxShadow: 'var(--shadow-soft)' }}>
-        <div className="eyebrow" style={{ textAlign: 'center' }}>SECURE ACCESS</div>
-        <h1 className="serif" style={{ fontSize: '2.2rem', fontWeight: 500, textAlign: 'center', margin: '6px 0 20px' }}>
+    <div className="container section-pad" style={{ maxWidth: 480 }}>
+      <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: '38px 34px', boxShadow: 'var(--shadow-soft)' }}>
+        <div className="eyebrow" style={{ textAlign: 'center' }}>MEMBER ACCESS</div>
+        <h1 className="serif" style={{ fontSize: '2.2rem', fontWeight: 500, textAlign: 'center', margin: '6px 0 22px' }}>
           Sign In
         </h1>
 
-        {/* Separate Customer vs Admin Sign In Tabs */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 24 }}>
-          <button
-            type="button"
-            onClick={() => { setTab('customer'); setError(''); }}
-            style={{
-              padding: '11px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 7,
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              border: '1px solid var(--burgundy)',
-              background: tab === 'customer' ? 'var(--burgundy)' : 'transparent',
-              color: tab === 'customer' ? 'var(--ivory)' : 'var(--burgundy)'
-            }}
-          >
-            <User size={14} /> Customer
-          </button>
-          <button
-            type="button"
-            onClick={() => { setTab('admin'); setError(''); }}
-            style={{
-              padding: '11px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 7,
-              fontSize: '0.72rem',
-              fontWeight: 600,
-              letterSpacing: '0.14em',
-              textTransform: 'uppercase',
-              border: '1px solid var(--burgundy)',
-              background: tab === 'admin' ? 'var(--burgundy)' : 'transparent',
-              color: tab === 'admin' ? 'var(--ivory)' : 'var(--burgundy)'
-            }}
-          >
-            <ShieldCheck size={14} /> Admin
-          </button>
-        </div>
-
         {error && <div style={{ background: '#FBEAEA', color: '#7A1626', padding: '10px 14px', fontSize: '0.82rem', marginBottom: 16 }}>{error}</div>}
 
-        {tab === 'customer' ? (
-          <>
-            <form onSubmit={handleCustomerSubmit}>
-              <div className="form-group">
-                <label>Gmail / Email Address</label>
-                <input
-                  type="email"
-                  className="form-input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Password</label>
-                <input
-                  type="password"
-                  className="form-input"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
-              <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
-                {loading ? 'Sending OTP to Gmail...' : 'Continue & Verify via Gmail OTP'}
-              </button>
-            </form>
-            <GoogleSignInButton />
-            <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>
-              New to Aurepetalia?{' '}
-              <Link to="/register" style={{ color: 'var(--burgundy)', fontWeight: 600 }}>Create an Account</Link>
-            </p>
-          </>
-        ) : (
-          <form onSubmit={handleAdminSubmit}>
-            <div style={{ background: 'var(--blush-pale)', border: '1px solid var(--border-soft)', padding: '12px 14px', fontSize: '0.78rem', color: 'var(--brown)', marginBottom: 18 }}>
-              {adminStatus.adminInitialized ? (
-                <>
-                  <strong>Admin Dispatch Portal</strong> — Restricted to <strong>{adminStatus.adminEmail}</strong> using your first-set admin password.
-                </>
-              ) : (
-                <>
-                  <strong>First-Time Admin Setup</strong> — Set your permanent Admin Password for <strong>{adminStatus.adminEmail}</strong>. Once set, only this password unlocks the Admin Orders Dashboard.
-                </>
-              )}
-            </div>
-            <div className="form-group">
-              <label>Admin Email</label>
-              <input
-                type="email"
-                className="form-input"
-                value={adminEmail}
-                onChange={(e) => setAdminEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label>{adminStatus.adminInitialized ? 'Admin Password' : 'Create Permanent Admin Password (8+ chars, letter + number)'}</label>
-              <input
-                type="password"
-                className="form-input"
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                minLength={8}
-                required
-              />
-            </div>
-            <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
-              <Lock size={14} />{' '}
-              {loading
-                ? 'Authenticating...'
-                : adminStatus.adminInitialized
-                  ? 'Sign In to Admin Panel'
-                  : 'Lock Admin Password & Open Panel'}
-            </button>
-          </form>
-        )}
+        <form onSubmit={handleCustomerSubmit}>
+          <div className="form-group">
+            <label>Gmail / Email Address</label>
+            <input
+              type="email"
+              className="form-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <div className="form-group">
+            <label>Password</label>
+            <input
+              type="password"
+              className="form-input"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+          <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 8 }} disabled={loading}>
+            {loading ? 'Sending OTP to Gmail...' : 'Continue & Verify via Gmail OTP'}
+          </button>
+        </form>
+        <GoogleSignInButton />
+        <p style={{ textAlign: 'center', fontSize: '0.84rem', color: 'var(--brown-muted)', marginTop: 20 }}>
+          New to Aurepetalia?{' '}
+          <Link to="/register" style={{ color: 'var(--burgundy)', fontWeight: 600 }}>Create an Account</Link>
+        </p>
       </div>
     </div>
   );

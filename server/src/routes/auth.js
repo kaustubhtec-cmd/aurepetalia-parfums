@@ -64,8 +64,8 @@ router.get('/admin-status', (_req, res) => {
 // Dedicated Admin Sign In (ONLY kaustubh.tec@gmail.com with the exact configured ADMIN_PASSWORD can sign in)
 router.post('/admin/login', async (req, res) => {
   try {
-    const { email = '', password = '' } = req.body;
-    const cleanEmail = email.trim().toLowerCase();
+    const { email = ADMIN_EMAIL, password = '' } = req.body;
+    const cleanEmail = (email || ADMIN_EMAIL).trim().toLowerCase();
     if (cleanEmail !== ADMIN_EMAIL) {
       return res.status(403).json({ error: 'Only the authorized store administrator may sign in here.' });
     }
