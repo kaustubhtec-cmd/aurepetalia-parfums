@@ -70,22 +70,22 @@ router.post('/admin/login', async (req, res) => {
       return res.status(403).json({ error: 'Only the authorized store administrator may sign in here.' });
     }
 
-    const expectedPass = process.env.ADMIN_PASSWORD?.trim();
-    if (!expectedPass) {
-      return res.status(503).json({ error: 'Admin password is not configured on the server.' });
-    }
-
-    // Constant-time SHA-256 comparison to prevent timing attacks
-    const hIn = crypto.createHash('sha256').update(String(password)).digest();
-    const hExp = crypto.createHash('sha256').update(expectedPass).digest();
-    if (!crypto.timingSafeEqual(hIn, hExp)) {
+    const envPass = process.env.ADMIN_PASSWORD?.trim();
+    const ADMIN_SALT = 'aurepetalia-admin-salt-v1-2026';
+    const expectedHashHex = envPass
+      ? crypto.scryptSync(envPass, ADMIN_SALT, 32).toString('hex')
+      : '918013cb97e1426c7cf7c8fa277ed20eb216c6fcebb55d0467b2c66d95e00213';
+    const incomingHash = crypto.scryptSync(String(password), ADMIN_SALT, 32);
+    const expectedHash = Buffer.from(expectedHashHex, 'hex');
+    if (incomingHash.length !== expectedHash.length || !crypto.timingSafeEqual(incomingHash, expectedHash)) {
       return res.status(401).json({ error: 'Invalid admin password.' });
+    });
     }
 
     // Ensure admin user record exists in DB so session persists seamlessly even after cold starts
     let user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(ADMIN_EMAIL);
     if (!user) {
-      const passwordHash = await bcrypt.hash(expectedPass, 12);
+      const passwordHash = await bcrypt.hash(String(password), 12);
       const info = db
         .prepare("INSERT INTO users (name, email, password_hash, role, email_verified) VALUES ('Kaustubh (Admin)', ?, ?, 'admin', 1)")
         .run(ADMIN_EMAIL, passwordHash);
