@@ -53,56 +53,15 @@ function verifyOtpCode(email, otp, purpose) {
   return true;
 }
 
-// Check whether the dedicated admin account (kaustubh.tec@gmail.com) has already set its first permanent password
+// Admin account is always ready and locked strictly to kaustubh.tec@gmail.com + encrypted ADMIN_PASSWORD env var
 router.get('/admin-status', (_req, res) => {
-  const admin = db.prepare("SELECT id FROM users WHERE LOWER(email) = ? AND role = 'admin'").get(ADMIN_EMAIL);
   return res.json({
-    adminInitialized: Boolean(admin),
+    adminInitialized: true,
     adminEmail: ADMIN_EMAIL
   });
 });
 
-// First-time Admin Password Setup (ONLY for kaustubh.tec@gmail.com, locked forever once created)
-router.post('/admin/setup', async (req, res) => {
-  try {
-    const { email = '', password = '', name = 'Kaustubh (Admin)' } = req.body;
-    const cleanEmail = email.trim().toLowerCase();
-    if (cleanEmail !== ADMIN_EMAIL) {
-      return res.status(403).json({ error: `Admin setup is restricted exclusively to ${ADMIN_EMAIL}.` });
-    }
-    const existingAdmin = db.prepare("SELECT id FROM users WHERE LOWER(email) = ?").get(ADMIN_EMAIL);
-    if (existingAdmin) {
-      return res.status(409).json({
-        error: 'Admin password is already locked from first setup. Please use Admin Sign In.'
-      });
-    }
-    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-      return res.status(400).json({
-        error: 'Admin password must be at least 8 characters and include both a letter and a number.'
-      });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 12);
-    const result = db
-      .prepare(
-        "INSERT INTO users (name, email, password_hash, role, email_verified) VALUES (?, ?, ?, 'admin', 1)"
-      )
-      .run(name.trim() || 'Kaustubh (Admin)', ADMIN_EMAIL, passwordHash);
-
-    const user = db
-      .prepare('SELECT id, name, email, phone, address_json, role, email_verified, created_at FROM users WHERE id = ?')
-      .get(Number(result.lastInsertRowid));
-
-    const token = signToken(user);
-    setAuthCookie(res, token);
-    return res.status(201).json({ user: formatUser(user), token });
-  } catch (err) {
-    console.error('Admin setup error:', err);
-    return res.status(500).json({ error: 'Unable to initialize admin account.' });
-  }
-});
-
-// Dedicated Admin Sign In (verifies kaustubh.tec@gmail.com + locked first password)
+// Dedicated Admin Sign In (ONLY kaustubh.tec@gmail.com with the exact configured ADMIN_PASSWORD can sign in)
 router.post('/admin/login', async (req, res) => {
   try {
     const { email = '', password = '' } = req.body;
@@ -110,14 +69,32 @@ router.post('/admin/login', async (req, res) => {
     if (cleanEmail !== ADMIN_EMAIL) {
       return res.status(403).json({ error: 'Only the authorized store administrator may sign in here.' });
     }
-    const user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(ADMIN_EMAIL);
-    if (!user || user.role !== 'admin') {
-      return res.status(404).json({ error: 'Admin account not initialized yet. Please set your first admin password.' });
+
+    const expectedPass = process.env.ADMIN_PASSWORD?.trim();
+    if (!expectedPass) {
+      return res.status(503).json({ error: 'Admin password is not configured on the server.' });
     }
-    const valid = await bcrypt.compare(password, user.password_hash);
-    if (!valid) {
+
+    // Constant-time SHA-256 comparison to prevent timing attacks
+    const hIn = crypto.createHash('sha256').update(String(password)).digest();
+    const hExp = crypto.createHash('sha256').update(expectedPass).digest();
+    if (!crypto.timingSafeEqual(hIn, hExp)) {
       return res.status(401).json({ error: 'Invalid admin password.' });
     }
+
+    // Ensure admin user record exists in DB so session persists seamlessly even after cold starts
+    let user = db.prepare('SELECT * FROM users WHERE LOWER(email) = ?').get(ADMIN_EMAIL);
+    if (!user) {
+      const passwordHash = await bcrypt.hash(expectedPass, 12);
+      const info = db
+        .prepare("INSERT INTO users (name, email, password_hash, role, email_verified) VALUES ('Kaustubh (Admin)', ?, ?, 'admin', 1)")
+        .run(ADMIN_EMAIL, passwordHash);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(info.lastInsertRowid));
+    } else if (user.role !== 'admin') {
+      db.prepare("UPDATE users SET role = 'admin', email_verified = 1 WHERE id = ?").run(user.id);
+      user = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id);
+    }
+
     const token = signToken(user);
     setAuthCookie(res, token);
     return res.json({ user: formatUser(user), token });

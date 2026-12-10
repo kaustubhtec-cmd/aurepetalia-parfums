@@ -397,15 +397,32 @@ router.get('/admin/all', requireAuth, requireAdmin, (_req, res) => {
     items: db.prepare('SELECT * FROM order_items WHERE order_id = ?').all(o.id)
   }));
   const totalRevenue = enriched.reduce((sum, o) => sum + Number(o.total || 0), 0);
-  const pendingCount = enriched.filter((o) => o.order_status !== 'DELIVERED').length;
+  const pendingCount = enriched.filter((o) => o.order_status !== 'DELIVERED' && o.order_status !== 'CANCELLED').length;
+
+  const totalVisits = db.prepare('SELECT COUNT(*) as c FROM site_visits').get().c || 0;
+  const uniqueVisitors = db.prepare('SELECT COUNT(DISTINCT visitor_id) as c FROM site_visits').get().c || 0;
+  const todayVisits =
+    db.prepare("SELECT COUNT(*) as c FROM site_visits WHERE DATE(created_at) = DATE('now')").get().c || 0;
+  const registeredUsers =
+    db.prepare("SELECT COUNT(*) as c FROM users WHERE role != 'admin'").get().c || 0;
+  const topPages = db
+    .prepare('SELECT path, COUNT(*) as views FROM site_visits GROUP BY path ORDER BY views DESC LIMIT 6')
+    .all();
+
   res.json({
     stats: {
       totalOrders: enriched.length,
       totalRevenue,
-      pendingDeliveries: pendingCount
+      pendingDeliveries: pendingCount,
+      totalVisits,
+      uniqueVisitors,
+      todayVisits,
+      registeredUsers
     },
+    topPages,
     orders: enriched
   });
+});
 });
 
 // ADMIN: Update order parcel dispatch / delivery status

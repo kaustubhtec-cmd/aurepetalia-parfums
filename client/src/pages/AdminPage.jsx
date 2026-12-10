@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Package, Truck, IndianRupee, LogOut, Search, RefreshCw } from 'lucide-react';
+import { Package, Truck, IndianRupee, LogOut, Search, RefreshCw, Eye, Users, BarChart3 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { apiFetch, formatINR } from '../utils/api';
@@ -13,7 +13,16 @@ export default function AdminPage() {
   const navigate = useNavigate();
 
   const [orders, setOrders] = useState([]);
-  const [stats, setStats] = useState({ totalOrders: 0, totalRevenue: 0, pendingDeliveries: 0 });
+  const [topPages, setTopPages] = useState([]);
+  const [stats, setStats] = useState({
+    totalOrders: 0,
+    totalRevenue: 0,
+    pendingDeliveries: 0,
+    totalVisits: 0,
+    uniqueVisitors: 0,
+    todayVisits: 0,
+    registeredUsers: 0
+  });
   const [search, setSearch] = useState('');
   const [fetching, setFetching] = useState(true);
 
@@ -22,7 +31,8 @@ export default function AdminPage() {
     apiFetch('/api/orders/admin/all')
       .then((d) => {
         setOrders(d.orders || []);
-        setStats(d.stats || { totalOrders: 0, totalRevenue: 0, pendingDeliveries: 0 });
+        setTopPages(d.topPages || []);
+        setStats(d.stats || {});
       })
       .catch((err) => notify(err.message))
       .finally(() => setFetching(false));
@@ -75,15 +85,15 @@ export default function AdminPage() {
       <section className="page-banner" style={{ background: 'linear-gradient(135deg, #2B0713 0%, #4A091D 100%)', color: 'var(--ivory)' }}>
         <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, textAlign: 'left' }}>
           <div>
-            <div className="eyebrow" style={{ color: 'var(--gold-light)' }}>ADMINISTRATOR DISPATCH PANEL · {user.email}</div>
-            <h1 style={{ color: 'var(--ivory)', margin: '6px 0 4px' }}>Customer Orders &amp; Parcel Management</h1>
+            <div className="eyebrow" style={{ color: 'var(--gold-light)' }}>ADMINISTRATOR DISPATCH &amp; ANALYTICS · {user.email}</div>
+            <h1 style={{ color: 'var(--ivory)', margin: '6px 0 4px' }}>Live Store Analytics &amp; Customer Orders</h1>
             <p style={{ color: 'rgba(255,249,243,0.8)', margin: 0 }}>
-              View every customer order, delivery address, and perfume to pack and ship.
+              Actual visitor counts, customer delivery addresses, and perfumes to pack and ship.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10 }}>
             <button type="button" className="btn-ivory" onClick={loadOrders}>
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={14} /> Refresh Data
             </button>
             <button type="button" className="btn-ghost-light" onClick={handleLogout} style={{ padding: '12px 18px' }}>
               <LogOut size={14} /> Sign Out
@@ -94,40 +104,67 @@ export default function AdminPage() {
 
       <section className="section-pad">
         <div className="container">
-          {/* Stats Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18, marginBottom: 28 }}>
-            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 22 }}>
+          {/* Actual Live Visitor & Order Stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 16, marginBottom: 28 }}>
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 20 }}>
+              <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Users size={14} /> Unique Visitors</div>
+              <div className="serif" style={{ fontSize: '2.1rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{stats.uniqueVisitors || 0}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--brown-muted)' }}>Actual unique people</div>
+            </div>
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 20 }}>
+              <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Eye size={14} /> Total Page Views</div>
+              <div className="serif" style={{ fontSize: '2.1rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{stats.totalVisits || 0}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--brown-muted)' }}>Today: {stats.todayVisits || 0} views</div>
+            </div>
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 20 }}>
               <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Package size={14} /> Total Orders</div>
-              <div className="serif" style={{ fontSize: '2.2rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{stats.totalOrders}</div>
+              <div className="serif" style={{ fontSize: '2.1rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{stats.totalOrders || 0}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--brown-muted)' }}>Pending parcels: {stats.pendingDeliveries || 0}</div>
             </div>
-            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 22 }}>
-              <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Truck size={14} /> Pending Parcels</div>
-              <div className="serif" style={{ fontSize: '2.2rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{stats.pendingDeliveries}</div>
-            </div>
-            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 22 }}>
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 20 }}>
               <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}><IndianRupee size={14} /> Total Revenue</div>
-              <div className="serif" style={{ fontSize: '2.2rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{formatINR(stats.totalRevenue)}</div>
+              <div className="serif" style={{ fontSize: '2.1rem', fontWeight: 600, color: 'var(--burgundy)', marginTop: 6 }}>{formatINR(stats.totalRevenue || 0)}</div>
+              <div style={{ fontSize: '0.72rem', color: 'var(--brown-muted)' }}>Accounts: {stats.registeredUsers || 0}</div>
             </div>
           </div>
 
-          {/* Search */}
-          <div style={{ position: 'relative', maxWidth: 420, marginBottom: 24 }}>
-            <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--brown-muted)' }} />
-            <input
-              className="form-input"
-              style={{ paddingLeft: 36 }}
-              placeholder="Search by order #, customer name, email, or phone..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+          {/* Top Viewed Pages Breakdown */}
+          {topPages.length > 0 && (
+            <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 20, marginBottom: 28 }}>
+              <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 12 }}>
+                <BarChart3 size={14} /> Most Visited Pages (Live Actual Data)
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                {topPages.map((p) => (
+                  <div key={p.path} style={{ background: 'var(--blush-pale)', border: '1px solid var(--border-soft)', padding: '7px 14px', fontSize: '0.8rem' }}>
+                    <strong>{p.path}</strong> — {p.views} views
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Search Orders */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
+            <h2 className="serif" style={{ fontSize: '1.9rem', fontWeight: 500 }}>Customer Orders to Dispatch</h2>
+            <div style={{ position: 'relative', minWidth: 280, maxWidth: 420, flex: '1 1 280px' }}>
+              <Search size={15} style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--brown-muted)' }} />
+              <input
+                className="form-input"
+                style={{ paddingLeft: 36 }}
+                placeholder="Search by order #, name, email, or phone..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
           </div>
 
           {fetching ? (
-            <p style={{ color: 'var(--brown-muted)' }}>Loading customer orders...</p>
+            <p style={{ color: 'var(--brown-muted)' }}>Loading live store data...</p>
           ) : filtered.length === 0 ? (
             <div style={{ background: 'var(--white)', border: '1px solid var(--border-soft)', padding: 40, textAlign: 'center' }}>
-              <h3 className="serif" style={{ fontSize: '1.7rem', marginBottom: 8 }}>No Orders Found</h3>
-              <p style={{ color: 'var(--brown-muted)' }}>New customer orders will appear here automatically with full packing and delivery details.</p>
+              <h3 className="serif" style={{ fontSize: '1.7rem', marginBottom: 8 }}>No Orders Placed Yet</h3>
+              <p style={{ color: 'var(--brown-muted)' }}>As soon as a customer places an order, their full address, phone, and perfumes to pack will appear here.</p>
             </div>
           ) : (
             <div style={{ display: 'grid', gap: 20 }}>
@@ -156,7 +193,6 @@ export default function AdminPage() {
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 22, paddingTop: 16 }}>
-                    {/* Customer & Delivery Address */}
                     <div style={{ background: 'var(--blush-pale)', padding: 16, border: '1px dashed var(--burgundy)' }}>
                       <div className="eyebrow" style={{ color: 'var(--burgundy)', marginBottom: 6 }}>PARCEL DELIVERY ADDRESS</div>
                       <div style={{ fontWeight: 600, fontSize: '0.96rem' }}>{o.customer_name}</div>
@@ -173,7 +209,6 @@ export default function AdminPage() {
                       )}
                     </div>
 
-                    {/* Products to Pack */}
                     <div>
                       <div className="eyebrow" style={{ marginBottom: 8 }}>PERFUMES TO PACK</div>
                       <div style={{ display: 'grid', gap: 10 }}>

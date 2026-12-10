@@ -28,6 +28,17 @@ function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (pathname.startsWith('/admin')) return;
+    let vid = localStorage.getItem('aure_visitor_id');
+    if (!vid) {
+      vid = 'v_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem('aure_visitor_id', vid);
+    }
+    fetch('/api/engage/visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ visitorId: vid, path: pathname, referrer: document.referrer || '' })
+    }).catch(() => {});
   }, [pathname]);
   return null;
 }

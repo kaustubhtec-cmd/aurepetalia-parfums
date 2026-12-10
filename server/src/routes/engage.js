@@ -38,4 +38,17 @@ router.post('/contact', (req, res) => {
   });
 });
 
+router.post('/visit', (req, res) => {
+  try {
+    const { visitorId = '', path: pagePath = '/', referrer = '' } = req.body || {};
+    const vid = String(visitorId || 'anon').slice(0, 64);
+    const cleanPath = String(pagePath || '/').slice(0, 160);
+    const cleanRef = String(referrer || '').slice(0, 200);
+    db.prepare('INSERT INTO site_visits (visitor_id, path, referrer) VALUES (?, ?, ?)').run(vid, cleanPath, cleanRef);
+    res.json({ recorded: true });
+  } catch {
+    res.json({ recorded: false });
+  }
+});
+
 export default router;
